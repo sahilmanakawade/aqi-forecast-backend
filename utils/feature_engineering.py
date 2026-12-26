@@ -15,5 +15,5 @@ def build_features(df):
     df["pm10roll14"]=df["pm10"].rolling(14).mean()
     df["pm10roll21"]=df["pm10"].rolling(21).mean()
     df=df.dropna()
-    df.drop(["pm2_5","pm10"],axis=1,inplace=True)
+    df = df.drop(columns=["pm2_5","pm10"])
     return df

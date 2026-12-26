@@ -1,9 +1,5 @@
-import requests
-import numpy as np
+from utils.data_fetch import fail
 import pandas as pd
-from datetime import datetime,timedelta
-import warnings
-warnings.simplefilter("ignore")
 aqi_data={
     "ihi":[50,100,200,300,400,500,700],
     "ilo":[0,51,101,201,301,401,501],
@@ -24,6 +20,7 @@ aqi_data={
 }
 aqi_data=pd.DataFrame(aqi_data)
 def aqi25(a,aqi_data):
+    a = int(a + 0.5)
     row=aqi_data[(aqi_data["bplo2.5"] <= a) & (aqi_data["bphi2.5"] >= a)]
     if row.empty:
         return None
@@ -35,6 +32,7 @@ def aqi25(a,aqi_data):
     aqi2_5=((ihi - ilo) / (bphi2_5 - bplo2_5)) * (a - bplo2_5) + ilo
     return aqi2_5
 def aqi10(a,aqi_data):
+    a = int(a + 0.5)
     row=aqi_data[(aqi_data["bplopm10"] <= a) & (aqi_data["bphipm10"] >= a)]
 
     if row.empty:
@@ -46,32 +44,11 @@ def aqi10(a,aqi_data):
     bplo10=row["bplopm10"]
     aqi10=((ihi - ilo) / (bphi10 - bplo10)) * (a - bplo10) + ilo
     return aqi10
-def compute_today_aqi(lat: float, lon: float):
-    api_key = "bcf183f11bc94a8ec008ab3d4049ae88"
-    url_current = "http://api.openweathermap.org/data/2.5/air_pollution"
 
-    data = requests.get(
-        url_current,
-        params={"lat": lat, "lon": lon, "appid": api_key}
-    ).json()
 
-    df1 = pd.DataFrame([i["components"] for i in data["list"]])
-    if df1 is None or df1.empty:
-        return None
-    last = df1.iloc[-1]
-
-    pm25 = last["pm2_5"]
-    pm10 = last["pm10"]
-
-    aqi25_val = aqi25(pm25, aqi_data)
-    aqi10_val = aqi10(pm10, aqi_data)
-
-    final_aqi = max(
-        v for v in [aqi25_val, aqi10_val] if v is not None
-    )
-    return {
-        "pm25": float(pm25),
-        "pm10": float(pm10),
-        "AQI": float(final_aqi),
-        "type": "observed",
-    }
+def compute_today_aqi(pm25, pm10):
+    indices = (aqi25(pm25, aqi_data), aqi10(pm10, aqi_data))
+    if None in indices:
+        fail("Current PM reading outside supported range")
+    return {"pm25": float(pm25), "pm10": float(pm10),
+            "AQI": float(max(indices)), "type": "observed"}
